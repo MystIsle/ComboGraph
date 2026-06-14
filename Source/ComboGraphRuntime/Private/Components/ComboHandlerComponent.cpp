@@ -6,8 +6,8 @@
 #include "ComboGraph.h"
 #include "ComboGraphRuntimeLog.h"
 #include "InputAction.h"
-#include "PlayMontageCallbackProxy.h"
 #include "GameFramework/Character.h"
+#include "Nodes/ComboGraphNode.h"
 #include "Nodes/ComboGraphOpenerNode.h"
 
 UComboHandlerComponent::UComboHandlerComponent()
@@ -54,7 +54,7 @@ void UComboHandlerComponent::ProcessComboAttack(const UInputAction* InputAction)
 		return;
 	}
 
-	PlayComboMontage(CurrentComboGraphAttack);
+	ActivateComboNode(CurrentComboGraphAttack);
 }
 
 UComboGraphNode* UComboHandlerComponent::FindOpenerForInputAction(const UInputAction* InputAction) const
@@ -103,7 +103,7 @@ UComboGraphNode* UComboHandlerComponent::FindNextAttackForCombo(const UComboGrap
 	return nullptr;
 }
 
-void UComboHandlerComponent::PlayComboMontage(const UComboGraphNode* ComboGraphNode)
+void UComboHandlerComponent::ActivateComboNode(const UComboGraphNode* ComboGraphNode)
 {
 	if (!ComboGraphNode)
 	{
@@ -112,43 +112,25 @@ void UComboHandlerComponent::PlayComboMontage(const UComboGraphNode* ComboGraphN
 		return;
 	}
 
-	if (!ComboGraphNode->ComboMontage)
+	if (!ComboGraphNode->ActionTag.IsValid())
 	{
-		UE_LOG(ComboGraphRuntimeLog, Warning, TEXT("[%s - %hs]: get ComboGraphNode %s with invalid ComboMontage"),
+		UE_LOG(ComboGraphRuntimeLog, Warning, TEXT("[%s - %hs]: ComboGraphNode %s has no valid ActionTag"),
 		       *GetOwner()->GetName(), __FUNCTION__, *ComboGraphNode->GetName())
 		return;
 	}
 
-	PlayMontageCallbackProxy = UPlayMontageCallbackProxy::CreateProxyObjectForPlayMontage(
-		OwnerCharacter->GetMesh(), ComboGraphNode->ComboMontage);
-	PlayMontageCallbackProxy->OnBlendOut.AddDynamic(this, &ThisClass::OnMontageBlendOut);
-	PlayMontageCallbackProxy->OnInterrupted.AddDynamic(this, &ThisClass::OnMontageInterrupted);
-	PlayMontageCallbackProxy->OnCompleted.AddDynamic(this, &ThisClass::OnMontageCompleted);
+	bIsComboActive = true;
 
-	bIsComboActive |= true;
+	// Hand off to the owning project, which routes the tag to its own action system.
+	OnPlayComboAction.Broadcast(ComboGraphNode->ActionTag);
 
-	UE_LOG(ComboGraphRuntimeLog, Display, TEXT("[%s - %hs]: play combo montage %s"), *GetOwner()->GetName(),
-	       __FUNCTION__, *ComboGraphNode->ComboMontage->GetName())
+	UE_LOG(ComboGraphRuntimeLog, Display, TEXT("[%s - %hs]: activate combo node %s (ActionTag %s)"),
+	       *GetOwner()->GetName(), __FUNCTION__, *ComboGraphNode->GetName(), *ComboGraphNode->ActionTag.ToString())
 }
 
-void UComboHandlerComponent::OnMontageBlendOut(FName NotifyName)
+void UComboHandlerComponent::NotifyComboActionEnded()
 {
-	UE_LOG(ComboGraphRuntimeLog, Display, TEXT("[%s - %hs]: combo sequence get montage blend out"),
-	       *GetOwner()->GetName(), __FUNCTION__)
-}
-
-void UComboHandlerComponent::OnMontageInterrupted(FName NotifyName)
-{
-	UE_LOG(ComboGraphRuntimeLog, Display, TEXT("[%s - %hs]: combo sequence get montage interrupted"),
-	       *GetOwner()->GetName(), __FUNCTION__)
-
 	bIsComboActive = false;
-}
-
-void UComboHandlerComponent::OnMontageCompleted(FName NotifyName)
-{
-	UE_LOG(ComboGraphRuntimeLog, Display, TEXT("[%s - %hs]: combo sequence get montage completed"),
-	       *GetOwner()->GetName(), __FUNCTION__)
-
-	bIsComboActive = false;
+	bCanContinueCombo = false;
+	CurrentComboGraphAttack = nullptr;
 }

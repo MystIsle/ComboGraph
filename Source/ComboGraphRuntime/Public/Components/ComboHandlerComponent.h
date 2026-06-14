@@ -3,13 +3,17 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayTagContainer.h"
 #include "Components/ActorComponent.h"
 #include "ComboHandlerComponent.generated.h"
 
-class UPlayMontageCallbackProxy;
 class UComboGraphNode;
 class UInputAction;
 class UComboGraph;
+
+// Broadcast when a combo node should be launched. The owning project binds this and routes
+// the tag to its own action system, keeping this plugin game-agnostic.
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPlayComboAction, FGameplayTag, ActionTag);
 /**
  * Main component to store and handle ComboGraph related data and logic
  */
@@ -29,6 +33,17 @@ public:
 	 * when no combo is active, otherwise the next attack in the active sequence.
 	 */
 	void ProcessComboAttack(const UInputAction* InputAction);
+
+	/**
+	 * Bound by the owning project to actually launch the action for a node's tag (route to its
+	 * own action/montage system). Keeps this plugin game-agnostic.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "Combo")
+	FOnPlayComboAction OnPlayComboAction;
+
+	/** Owning project calls this when the launched combo action finishes, returning the combo to idle. */
+	UFUNCTION(BlueprintCallable, Category = "Combo")
+	void NotifyComboActionEnded();
 
 	bool GetCanContinueCombo() const { return bCanContinueCombo; }
 
@@ -57,10 +72,8 @@ private:
 	UComboGraphNode* FindNextAttackForCombo(const UComboGraphNode* CurrentComboGraphNode,
 	                                        const UInputAction* InputAction) const;
 
-	/**
-	 * Create MontageCallbackProxy and play montage
-	 */
-	void PlayComboMontage(const UComboGraphNode* ComboGraphNode);
+	/** Launches the node's action via OnPlayComboAction (no direct montage playback). */
+	void ActivateComboNode(const UComboGraphNode* ComboGraphNode);
 
 	/**
 	 * Cached owner character
@@ -75,12 +88,6 @@ private:
 	UComboGraphNode* CurrentComboGraphAttack = nullptr;
 
 	/**
-	 * Callback for ongoing attack montage
-	 */
-	UPROPERTY()
-	UPlayMontageCallbackProxy* PlayMontageCallbackProxy = nullptr;
-
-	/**
 	 * If any combo is active
 	 */
 	bool bIsComboActive = false;
@@ -89,15 +96,4 @@ private:
 	 * Can we continue ongoing combo sequence
 	 */
 	bool bCanContinueCombo = false;
-
-#pragma region Delegates
-	UFUNCTION()
-	void OnMontageBlendOut(FName NotifyName);
-
-	UFUNCTION()
-	void OnMontageInterrupted(FName NotifyName);
-
-	UFUNCTION()
-	void OnMontageCompleted(FName NotifyName);
-#pragma endregion Delegates
 };

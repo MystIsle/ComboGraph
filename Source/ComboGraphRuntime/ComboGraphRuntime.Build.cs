@@ -19,7 +19,8 @@ public class ComboGraphRuntime : ModuleRules
 				"Core",
 				"CoreUObject",
 				"Engine",
-				"EnhancedInput"
+				"EnhancedInput",
+				"GameplayTags"
 			}
 		);
 

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "ComboNodeType.h"
+#include "GameplayTagContainer.h"
 #include "UObject/Object.h"
 #include "ComboGraphNode.generated.h"
 
@@ -29,6 +30,11 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combo")
 	TObjectPtr<UAnimMontage> ComboMontage = nullptr;
+
+	// Tag of the action to launch for this node. The combo component broadcasts this via
+	// OnPlayComboAction; the owning project routes it to its own action system.
+	UPROPERTY(EditDefaultsOnly, Category = "Combo")
+	FGameplayTag ActionTag;
 
 	UPROPERTY()
 	TObjectPtr<UComboGraph> Graph = nullptr;
