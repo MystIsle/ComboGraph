@@ -28,9 +28,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Combo")
 	TObjectPtr<UInputAction> InputAction = nullptr;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Combo")
-	TObjectPtr<UAnimMontage> ComboMontage = nullptr;
-
 	// Tag of the action to launch for this node. The combo component broadcasts this via
 	// OnPlayComboAction; the owning project routes it to its own action system.
 	UPROPERTY(EditDefaultsOnly, Category = "Combo")

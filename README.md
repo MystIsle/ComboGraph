@@ -26,9 +26,9 @@ wants to build their own system.
 How to properly setup system:
 
 - Create a new `ComboGraph` and define your combo sequences with nodes.
-- Every node should have set `InputAction` and `ComboMontage` properties. Montage also should have set `UCanContinueComboNotifyState` which will be window to continue combo.
-- Implement `IComboHandlerInterface` for your character.
-- Set the `ComboGraph` and `ComboInputMappingContext` properties on the `UComboHandlerComponent`.
+- Every node should have set `InputAction` and `ActionTag` properties. The action's montage should have a `UCanContinueComboNotifyState`, which is the window to continue the combo.
+- Implement `IComboHandlerInterface` for your character, and bind `OnPlayComboAction` to launch the action for the broadcast tag.
+- Set the `ComboGraph` property on the `UComboHandlerComponent`, and drive it by calling `ProcessComboAttack` from your own input handling.
 - Now you can try to use it.
 
 ## 📙 Examples
