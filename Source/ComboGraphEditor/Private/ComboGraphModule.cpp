@@ -55,6 +55,6 @@ void FComboGraphModule::RegisterAssetTypeAction(IAssetTools& AssetTools, const T
 	CreatedAssetTypeActions.Add(Action);
 }
 
-IMPLEMENT_MODULE(FComboGraphModule, ComboGraph)
+IMPLEMENT_MODULE(FComboGraphModule, ComboGraphEditor)
 
 #undef LOCTEXT_NAMESPACE

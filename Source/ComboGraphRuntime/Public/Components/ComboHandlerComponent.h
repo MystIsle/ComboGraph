@@ -3,13 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "EnhancedInputComponent.h"
 #include "Components/ActorComponent.h"
 #include "ComboHandlerComponent.generated.h"
 
-enum class ETriggerEvent : uint8;
-struct FInputActionInstance;
-class UInputMappingContext;
 class UPlayMontageCallbackProxy;
 class UComboGraphNode;
 class UInputAction;
@@ -27,6 +23,13 @@ public:
 
 	virtual void BeginPlay() override;
 
+	/**
+	 * Entry point to drive the combo with an input. The owning project handles input binding
+	 * and calls this (the component no longer binds input itself). Plays the matching opener
+	 * when no combo is active, otherwise the next attack in the active sequence.
+	 */
+	void ProcessComboAttack(const UInputAction* InputAction);
+
 	bool GetCanContinueCombo() const { return bCanContinueCombo; }
 
 	void SetCanContinueCombo(const bool InCanContinueCombo) { bCanContinueCombo = InCanContinueCombo; }
@@ -42,33 +45,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combo")
 	TObjectPtr<UComboGraph> ComboGraph;
 
-	/**
-	 * All inputs which need to be considered as part of combo attacks should be in this mapping context
-	 * Component binds on every Input Action inside it
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combo")
-	TObjectPtr<UInputMappingContext> ComboInputMappingContext;
-
-	/**
-	 * Component binds to this event at Input Actions to process combo
-	 * By default it is Completed, but if you want to handle all InputActions by yourself, you can change it to Triggered
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combo")
-	ETriggerEvent TriggerEventToProcessCombo = ETriggerEvent::Completed;
-
 private:
-	/**
-	 * Main method for handling the Input Action
-	 * Finds and plays suitable opener if no combo is active
-	 * Or finds the corresponding attack in current combo sequence and continue combo
-	 */
-	void ProcessComboAttack(const UInputAction* InputAction);
-
-	/**
-	 * Bound to EnhancedInputComponent and called for every Input Action for specified mapping context
-	 */
-	void OnAnyInputActionTriggered(const FInputActionInstance& ActionInstance);
-
 	/**
 	 * Looking for openers with specific Input Action
 	 */

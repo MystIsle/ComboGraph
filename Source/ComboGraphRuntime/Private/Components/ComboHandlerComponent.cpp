@@ -5,10 +5,7 @@
 
 #include "ComboGraph.h"
 #include "ComboGraphRuntimeLog.h"
-#include "EnhancedInputComponent.h"
-#include "EnhancedInputSubsystems.h"
 #include "InputAction.h"
-#include "InputMappingContext.h"
 #include "PlayMontageCallbackProxy.h"
 #include "GameFramework/Character.h"
 #include "Nodes/ComboGraphOpenerNode.h"
@@ -22,67 +19,14 @@ void UComboHandlerComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (!ComboInputMappingContext)
-	{
-		UE_LOG(ComboGraphRuntimeLog, Error, TEXT("[%s - %hs]: have invalid ComboInputMappingContext"),
-		       *GetOwner()->GetName(), __FUNCTION__)
-		return;
-	}
-
+	// Input binding lives in the owning project (the controller drives ProcessComboAttack),
+	// so this component only caches its owner here.
 	OwnerCharacter = Cast<ACharacter>(GetOwner());
 	if (!OwnerCharacter)
 	{
 		UE_LOG(ComboGraphRuntimeLog, Error, TEXT("[%s - %hs]: can't process combos for non-character owner"),
 		       *GetOwner()->GetName(), __FUNCTION__)
-		return;
 	}
-
-	const APlayerController* PlayerController = Cast<APlayerController>(OwnerCharacter->GetInstigatorController());
-	if (!PlayerController)
-	{
-		UE_LOG(ComboGraphRuntimeLog, Error, TEXT("[%s - %hs]: can't bind inputs to owner without PlayerController"),
-		       *OwnerCharacter->GetName(), __FUNCTION__)
-		return;
-	}
-
-	UEnhancedInputLocalPlayerSubsystem* EnhancedInputLocalPlayerSubsystem = ULocalPlayer::GetSubsystem<
-		UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer());
-	if (!EnhancedInputLocalPlayerSubsystem)
-	{
-		UE_LOG(ComboGraphRuntimeLog, Error,
-		       TEXT("[%s - %hs]: can't bind inputs to owner without EnhancedInputLocalPlayerSubsystem"),
-		       *OwnerCharacter->GetName(), __FUNCTION__)
-		return;
-	}
-
-	EnhancedInputLocalPlayerSubsystem->AddMappingContext(ComboInputMappingContext, 0);
-
-	UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(OwnerCharacter->InputComponent);
-	if (!EnhancedInputComponent)
-	{
-		UE_LOG(ComboGraphRuntimeLog, Error,
-		       TEXT("[%s - %hs]: can't bind inputs to owner without UEnhancedInputComponent"), *GetOwner()->GetName(),
-		       __FUNCTION__)
-		return;
-	}
-
-	//prevent duplicated mappings (e.g. AttackOne for gamepad and keyboard should be treated as one input)
-	TSet<const UInputAction*> BoundActions;
-	for (const FEnhancedActionKeyMapping& Mapping : ComboInputMappingContext->GetMappings())
-	{
-		if (Mapping.Action && !BoundActions.Contains(Mapping.Action))
-		{
-			BoundActions.Add(Mapping.Action);
-
-			EnhancedInputComponent->BindAction(Mapping.Action, TriggerEventToProcessCombo, this,
-			                                   &ThisClass::OnAnyInputActionTriggered);
-		}
-	}
-}
-
-void UComboHandlerComponent::OnAnyInputActionTriggered(const FInputActionInstance& ActionInstance)
-{
-	ProcessComboAttack(ActionInstance.GetSourceAction());
 }
 
 void UComboHandlerComponent::ProcessComboAttack(const UInputAction* InputAction)
