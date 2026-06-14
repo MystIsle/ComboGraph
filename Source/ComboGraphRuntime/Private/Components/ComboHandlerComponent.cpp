@@ -29,7 +29,7 @@ void UComboHandlerComponent::BeginPlay()
 	}
 }
 
-void UComboHandlerComponent::ProcessComboAttack(const UInputAction* InputAction)
+bool UComboHandlerComponent::ProcessComboAttack(const UInputAction* InputAction)
 {
 	if (bIsComboActive)
 	{
@@ -37,7 +37,7 @@ void UComboHandlerComponent::ProcessComboAttack(const UInputAction* InputAction)
 		{
 			UE_LOG(ComboGraphRuntimeLog, Display, TEXT("[%s - %hs]: can't continue combo"),
 			       *GetOwner()->GetName(), __FUNCTION__)
-			return;
+			return false;
 		}
 
 		CurrentComboGraphAttack = FindNextAttackForCombo(CurrentComboGraphAttack, InputAction);
@@ -51,10 +51,11 @@ void UComboHandlerComponent::ProcessComboAttack(const UInputAction* InputAction)
 	{
 		UE_LOG(ComboGraphRuntimeLog, Display, TEXT("[%s - %hs]: could not suitable CurrentComboGraphAttack"),
 		       *GetOwner()->GetName(), __FUNCTION__)
-		return;
+		return false;
 	}
 
 	ActivateComboNode(CurrentComboGraphAttack);
+	return true;
 }
 
 UComboGraphNode* UComboHandlerComponent::FindOpenerForInputAction(const UInputAction* InputAction) const
@@ -133,4 +134,20 @@ void UComboHandlerComponent::NotifyComboActionEnded()
 	bIsComboActive = false;
 	bCanContinueCombo = false;
 	CurrentComboGraphAttack = nullptr;
+}
+
+void UComboHandlerComponent::SetCanContinueCombo(bool InCanContinueCombo)
+{
+	if (bCanContinueCombo == InCanContinueCombo)
+	{
+		return;
+	}
+
+	bCanContinueCombo = InCanContinueCombo;
+
+	// 콤보창이 막 열린 순간에만 핑 → 게임측 선입력 버퍼가 조기 입력을 소비.
+	if (bCanContinueCombo)
+	{
+		OnComboWindowOpened.Broadcast();
+	}
 }
